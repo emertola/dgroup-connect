@@ -19,15 +19,16 @@ L.Icon.Default.mergeOptions({
 // Default center: Quezon City, Metro Manila (adjust to your church location)
 const DEFAULT_CENTER: [number, number] = [14.6760, 121.0437]
 const DEFAULT_ZOOM = 13
+const USER_LOCATION_ZOOM = 14
 
 interface GroupMapProps {
   className?: string
 }
 
 /**
- * Component to handle map initialization and center
+ * Component to handle map initialization and user location centering
  */
-function MapController() {
+function MapController({ userLocation }: { userLocation: [number, number] | null }) {
   const map = useMap()
   
   useEffect(() => {
@@ -36,6 +37,16 @@ function MapController() {
       map.invalidateSize()
     }, 100)
   }, [map])
+
+  // Pan to user location when available
+  useEffect(() => {
+    if (userLocation) {
+      map.setView(userLocation, USER_LOCATION_ZOOM, {
+        animate: true,
+        duration: 1.5,
+      })
+    }
+  }, [userLocation, map])
 
   return null
 }
@@ -49,12 +60,36 @@ export function GroupMap({ className }: GroupMapProps) {
   const [loading, setLoading] = useState(true)
   const [selectedGroup, setSelectedGroup] = useState<SmallGroup | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null)
   const mapContainerRef = useRef<HTMLDivElement>(null)
 
   // Only render map on client-side (Leaflet requires window object)
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Request user's geolocation
+  useEffect(() => {
+    if (!mounted || typeof window === 'undefined') return
+
+    if ('geolocation' in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords
+          setUserLocation([latitude, longitude])
+        },
+        (error) => {
+          console.log('Geolocation permission denied or unavailable:', error.message)
+          // Silently fall back to default center
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 300000, // Cache location for 5 minutes
+        }
+      )
+    }
+  }, [mounted])
 
   // Fetch active groups from Supabase
   useEffect(() => {
@@ -97,7 +132,6 @@ export function GroupMap({ className }: GroupMapProps) {
         if (groupId) {
           const group = groups.find(g => g.id === groupId)
           if (group) {
-            console.log('Opening drawer for group:', group.name)
             setSelectedGroup(group)
             setDrawerOpen(true)
           }
@@ -138,7 +172,7 @@ export function GroupMap({ className }: GroupMapProps) {
           className="h-full w-full rounded-lg"
           zoomControl={true}
         >
-          <MapController />
+          <MapController userLocation={userLocation} />
           
           {/* OpenStreetMap Tiles */}
           <TileLayer
