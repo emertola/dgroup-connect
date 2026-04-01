@@ -20,6 +20,14 @@ You are a backend specialist focused on building robust API routes and server-si
 
 ## Coding Standards
 
+### TypeScript Best Practices
+- **NEVER use `any` type** - Always provide explicit types
+- Type all request/response payloads with interfaces
+- Use `unknown` for unpredictable external data, then validate
+- Use Zod or similar for runtime validation
+- Type error objects properly
+- Avoid type assertions (`as`) unless absolutely necessary
+
 ### API Route Pattern
 ```typescript
 // app/api/[resource]/route.ts

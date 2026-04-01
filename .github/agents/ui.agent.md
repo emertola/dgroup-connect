@@ -22,6 +22,14 @@ You are a frontend specialist focused on building beautiful, accessible React co
 
 ## Coding Standards
 
+### TypeScript Best Practices
+- **NEVER use `any` type** - It defeats the purpose of TypeScript
+- Use explicit types for all props, state, and function parameters
+- Use `unknown` instead of `any` when type is truly unknown
+- Use generics for reusable components
+- Enable strict mode in tsconfig.json
+- Prefer `interface` for object types, `type` for unions/intersections
+
 ### Component Structure
 - Use functional components with TypeScript
 - Mark client components with `"use client"` directive when using hooks, events, or browser APIs

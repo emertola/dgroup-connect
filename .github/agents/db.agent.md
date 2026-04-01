@@ -24,6 +24,14 @@ The project will likely use one of:
 
 ## Coding Standards
 
+### TypeScript Best Practices
+- **NEVER use `any` type** - Leverage ORM type generation
+- Use generated types from Prisma/Drizzle/Supabase
+- Type all query results explicitly
+- Use branded types for IDs (e.g., `type UserId = string & { __brand: 'UserId' }`)
+- Avoid type assertions - let the ORM provide types
+- Use `unknown` for dynamic queries, then type guard
+
 ### Schema Design Principles
 - Use singular table names for clarity
 - Add timestamps (createdAt, updatedAt) to all tables

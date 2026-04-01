@@ -1,19 +1,31 @@
-import { Button } from "@/components/ui/button"
+"use client"
+
+import dynamic from "next/dynamic"
+
+const GroupMap = dynamic(() => import('@/components/map').then(mod => ({
+  default: mod.GroupMap
+})), { ssr: false, loading: () => (
+  <div className="flex h-full items-center justify-center bg-muted">
+    <p className="text-sm text-muted-foreground">Loading map...</p>
+  </div>
+)})
+
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
+    <div className="flex h-screen flex-col">
+      {/* Header */}
+      <header className="border-b bg-background px-4 py-3 sm:px-6">
+        <h1 className="text-lg font-semibold">Small Group Connect</h1>
+        <p className="text-sm text-muted-foreground">
+          Find a small group near you
+        </p>
+      </header>
+
+      {/* Map */}
+      <main className="flex-1">
+        <GroupMap className="h-full w-full" />
+      </main>
     </div>
   )
 }
