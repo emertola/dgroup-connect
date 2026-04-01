@@ -4,6 +4,8 @@ import { useEffect, useState } from "react"
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
+import { createClient } from "@/lib/supabase/client"
+import type { SmallGroup } from "@/lib/supabase/types"
 
 // Fix for default marker icons in Next.js
 delete (L.Icon.Default.prototype as any)._getIconUrl
@@ -42,13 +44,44 @@ function MapController() {
  */
 export function GroupMap({ className }: GroupMapProps) {
   const [mounted, setMounted] = useState(false)
+  const [groups, setGroups] = useState<SmallGroup[]>([])
+  const [loading, setLoading] = useState(true)
 
   // Only render map on client-side (Leaflet requires window object)
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  if (!mounted) {
+  // Fetch active groups from Supabase
+  useEffect(() => {
+    async function fetchGroups() {
+      try {
+        const supabase = createClient()
+        const { data, error } = await supabase
+          .from('small_groups')
+          .select('*')
+          .eq('is_active', true)
+          .order('name')
+
+        if (error) {
+          console.error('Error fetching groups:', error)
+          return
+        }
+
+        setGroups(data || [])
+      } catch (error) {
+        console.error('Error fetching groups:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (mounted) {
+      fetchGroups()
+    }
+  }, [mounted])
+
+  if (!mounted || loading) {
     return (
       <div className={className}>
         <div className="flex h-full items-center justify-center bg-muted">
@@ -75,15 +108,22 @@ export function GroupMap({ className }: GroupMapProps) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* Example marker - we'll add real data in the next step */}
-        <Marker position={DEFAULT_CENTER}>
-          <Popup>
-            <div className="p-2">
-              <h3 className="font-semibold">Sample Group</h3>
-              <p className="text-sm">This is where group markers will appear</p>
-            </div>
-          </Popup>
-        </Marker>
+        {/* Dynamic group markers */}
+        {groups.map((group) => (
+          <Marker 
+            key={group.id}
+            position={[group.latitude, group.longitude]}
+          >
+            <Popup>
+              <div className="p-2">
+                <h3 className="font-semibold">{group.name}</h3>
+                <p className="text-xs text-muted-foreground capitalize">{group.category}</p>
+                <p className="text-sm mt-1">{group.schedule}</p>
+                <p className="text-sm text-muted-foreground">{group.leader_name}</p>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
       </MapContainer>
     </div>
   )
